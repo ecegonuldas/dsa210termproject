@@ -31,6 +31,10 @@ Each conversation contributes one observation. I will use my own messages and ti
 - Report how results vary across 1, 2 and 3 follow-ups and 6, 24 and 72 hours on a common eligible sample. Keep the primary definition fixed.
 - If either outcome is rare, prioritize descriptive results and report uncertainty. Deleted chats and the unseen assistant reply limit interpretation. Findings concern one user.
 
-## Privacy
+## Data Privacy & Reproducibility
 
-Keep the full export outside the repository. Process it locally. Publish only code and reviewed aggregate results. Never commit prompts, attachments, embeddings or notebook outputs containing personal data.
+Personal conversations and derived datasets stay out of version control. Public materials are limited to code, methods and privacy-reviewed aggregate results. Other researchers can apply the same procedure to their own exports. Exact results depend on private records.
+
+Keep the full archive outside the project. Place only numbered conversation JSON files in the ignored `data/raw/` directory. Run `python src/build_dataset.py` from the repository root. This local step prints aggregate counts and writes `data/processed/features.csv` without text, titles or conversation IDs. Timestamps can still identify activity, so keep the table private. Review notebook outputs and staged changes before publishing.
+
+Hours use Europe/Istanbul time. The latest observed user message serves as a conservative cutoff for complete 24-hour windows. This may exclude some recent conversations. Reserve the follow-up count and target for labeling and evaluation. Never use them as predictors for the same conversation.
