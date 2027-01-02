@@ -1,10 +1,12 @@
 """Run python -m src.train_logistic from the repository root.
 
+Basic rows use logistic regression. Forest rows use random forests.
 Compare rolling validation predictions using only aggregate metrics.
 The model stays fixed while prior outcomes become available after 24 hours.
 """
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, f1_score, roc_auc_score
@@ -31,10 +33,20 @@ def compare(table):
         model = make_pipeline(
             SimpleImputer(strategy="median"),
             StandardScaler(),
-            LogisticRegression(C=1.0, max_iter=1000),
+            LogisticRegression(max_iter=1000),
         )
         model.fit(train[columns], y)
         predictions[name] = model.predict_proba(valid[columns])[:, 1]
+
+        # Keep leaves large enough to smooth probabilities on a small sample.
+        forest = make_pipeline(
+            SimpleImputer(strategy="median"),
+            RandomForestClassifier(
+                n_estimators=300, min_samples_leaf=10, random_state=42, n_jobs=-1
+            ),
+        )
+        forest.fit(train[columns], y)
+        predictions["Forest " + name] = forest.predict_proba(valid[columns])[:, 1]
 
     scores = {}
     for name, p in predictions.items():
@@ -53,4 +65,7 @@ if __name__ == "__main__":
     print(scores.to_string(float_format=lambda v: f"{v:.4f}"))
     gain = scores.loc["Basic", "Brier"] - scores.loc["Basic + history", "Brier"]
     print(f"History gain in Brier (positive favors history): {gain:+.5f}")
-    scores.to_csv(DATA / "logistic_validation.csv", index_label="model")
+    gain = scores.loc["Forest Basic", "Brier"] - scores.loc["Forest Basic + history", "Brier"]
+    print(f"Forest history gain in Brier: {gain:+.5f}")
+    scores.to_csv(DATA / "model_validation.csv", index_label="model")
+    scores.loc[["Training rate", "Basic", "Basic + history"]].to_csv(DATA / "logistic_validation.csv", index_label="model")
